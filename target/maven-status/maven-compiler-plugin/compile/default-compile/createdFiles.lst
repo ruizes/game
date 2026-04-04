@@ -1,0 +1,8 @@
+com\fivechess\FiveChessApplication.class
+com\fivechess\handler\GameWebSocketHandler.class
+com\fivechess\model\Message.class
+com\fivechess\model\Room.class
+com\fivechess\service\GameService.class
+com\fivechess\config\WebSocketConfig.class
+com\fivechess\repository\UserRepository.class
+com\fivechess\entity\User.class
