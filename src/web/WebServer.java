@@ -13,7 +13,7 @@ import org.eclipse.jetty.websocket.servlet.WebSocketServletFactory;
 import java.io.File;
 
 public class WebServer {
-    private static final int PORT = 9090;
+    private static final int PORT = 9999;
 
     public static void main(String[] args) throws Exception {
         try {

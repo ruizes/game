@@ -3,7 +3,6 @@ package web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import entity.RoomPojo;
 import entity.User;
-import msg.*;
 import net.MyServer;
 import org.eclipse.jetty.websocket.api.Session;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketClose;
@@ -11,8 +10,6 @@ import org.eclipse.jetty.websocket.api.annotations.OnWebSocketConnect;
 import org.eclipse.jetty.websocket.api.annotations.OnWebSocketMessage;
 import org.eclipse.jetty.websocket.api.annotations.WebSocket;
 
-import java.io.IOException;
-import java.net.Socket;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,14 +35,22 @@ public class ChessWebSocket {
     public void onClose(Session session, int statusCode, String reason) {
         WebClient client = clients.remove(session);
         if (client != null && user != null) {
-            MyServer.getMyServer().deleteUserCilent(null);
-            MyServer.getMyServer().deleteClientSocket(null);
             if (currentRoomId >= 0) {
-                ClientOutRoomMsg msg = new ClientOutRoomMsg(currentRoomId, isLeft);
-                msg.doBiz();
+                RoomPojo room = MyServer.getMyServer().getRooms().get(currentRoomId);
+                if (isLeft) {
+                    room.setLeftPlayer(null);
+                    room.setLeftReady(false);
+                } else {
+                    room.setRightPlayer(null);
+                    room.setRightReady(false);
+                }
+                if (room.getLeftPlayer() == null && room.getRightPlayer() == null) {
+                    room.setStatus(RoomPojo.IDLE);
+                } else {
+                    room.setStatus(RoomPojo.WAIT);
+                }
+                broadcastToAll(createMessage("roomList", MyServer.getMyServer().getRooms()));
             }
-            ServerUserListMsg userListMsg = new ServerUserListMsg(MyServer.getMyServer().getUserList());
-            broadcastToAll(createMessage("userList", userListMsg.getUserList()));
         }
         System.out.println("WebSocket连接关闭: " + session.getRemoteAddress());
     }
@@ -105,21 +110,36 @@ public class ChessWebSocket {
             return;
         }
         
-        this.user = new User(username.trim());
-        User dbUser = MyServer.getMyServer().findUser(username.trim());
+        String trimmedUsername = username.trim();
+        this.user = new User(trimmedUsername);
+        
+        User dbUser = null;
+        try {
+            dbUser = MyServer.getMyServer().findUser(trimmedUsername);
+        } catch (Exception e) {
+            System.out.println("数据库查询失败，使用内存用户管理: " + e.getMessage());
+        }
+        
         if (dbUser != null) {
             this.user = dbUser;
         } else {
-            MyServer.getMyServer().insertUser(this.user);
+            User memoryUser = UserManager.findUser(trimmedUsername);
+            if (memoryUser != null) {
+                this.user = memoryUser;
+            } else {
+                try {
+                    MyServer.getMyServer().insertUser(this.user);
+                } catch (Exception e) {
+                    System.out.println("数据库插入失败，使用内存用户管理: " + e.getMessage());
+                    UserManager.insertUser(this.user);
+                }
+            }
         }
         
         sendMessage(createMessage("loginSuccess", this.user));
         
         List<RoomPojo> rooms = MyServer.getMyServer().getRooms();
         sendMessage(createMessage("roomList", rooms));
-        
-        List<User> userList = MyServer.getMyServer().getUserList();
-        broadcastToAll(createMessage("userList", userList));
     }
 
     private void handleGetRoomList() {
@@ -133,8 +153,8 @@ public class ChessWebSocket {
             return;
         }
         
-        int roomId = (int) msgMap.get("roomId");
-        this.isLeft = (boolean) msgMap.get("isLeft");
+        int roomId = ((Number) msgMap.get("roomId")).intValue();
+        this.isLeft = (Boolean) msgMap.get("isLeft");
         this.currentRoomId = roomId;
         
         RoomPojo room = MyServer.getMyServer().getRooms().get(roomId);
@@ -176,7 +196,6 @@ public class ChessWebSocket {
         )));
         
         broadcastToAll(createMessage("roomList", MyServer.getMyServer().getRooms()));
-        broadcastRoomUpdate(room);
     }
 
     private void handleReady() {
@@ -196,11 +215,10 @@ public class ChessWebSocket {
         broadcastRoomUpdate(room);
         
         if (room.isLeftReady() && room.isRightReady()) {
-            sendToRoom(room, createMessage("gameStart", Map.of(
-                "isBlack", true
-            )), createMessage("gameStart", Map.of(
-                "isBlack", false
-            )));
+            sendToRoom(room, 
+                createMessage("gameStart", Map.of("isBlack", true)),
+                createMessage("gameStart", Map.of("isBlack", false))
+            );
         }
     }
 
@@ -210,9 +228,9 @@ public class ChessWebSocket {
             return;
         }
         
-        int x = (int) msgMap.get("x");
-        int y = (int) msgMap.get("y");
-        int color = (int) msgMap.get("color");
+        int x = ((Number) msgMap.get("x")).intValue();
+        int y = ((Number) msgMap.get("y")).intValue();
+        int color = ((Number) msgMap.get("color")).intValue();
         
         RoomPojo room = MyServer.getMyServer().getRooms().get(currentRoomId);
         
@@ -236,7 +254,11 @@ public class ChessWebSocket {
     }
 
     private void handleRegretResult(Map<String, Object> msgMap) {
-        boolean agreed = (boolean) msgMap.get("agreed");
+        boolean agreed = (Boolean) msgMap.get("agreed");
+        if (currentRoomId < 0) {
+            return;
+        }
+        
         RoomPojo room = MyServer.getMyServer().getRooms().get(currentRoomId);
         
         sendToOpponent(room, createMessage("regretResult", Map.of(
@@ -251,20 +273,31 @@ public class ChessWebSocket {
         }
         
         RoomPojo room = MyServer.getMyServer().getRooms().get(currentRoomId);
+        
         sendToOpponent(room, createMessage("gameOver", Map.of(
             "winner", isLeft ? "right" : "left",
             "reason", "认输"
         )));
         
-        if (isLeft) {
-            MyServer.getMyServer().updateLoseNum(user);
-            if (room.getRightPlayer() != null) {
-                MyServer.getMyServer().updateWinNum(room.getRightPlayer());
+        try {
+            if (isLeft) {
+                MyServer.getMyServer().updateLoseNum(user);
+                if (room.getRightPlayer() != null) {
+                    MyServer.getMyServer().updateWinNum(room.getRightPlayer());
+                }
+            } else {
+                MyServer.getMyServer().updateLoseNum(user);
+                if (room.getLeftPlayer() != null) {
+                    MyServer.getMyServer().updateWinNum(room.getLeftPlayer());
+                }
             }
-        } else {
-            MyServer.getMyServer().updateLoseNum(user);
-            if (room.getLeftPlayer() != null) {
-                MyServer.getMyServer().updateWinNum(room.getLeftPlayer());
+        } catch (Exception e) {
+            System.out.println("数据库更新失败: " + e.getMessage());
+            UserManager.updateLoseNum(user.getName());
+            if (isLeft && room.getRightPlayer() != null) {
+                UserManager.updateWinNum(room.getRightPlayer().getName());
+            } else if (!isLeft && room.getLeftPlayer() != null) {
+                UserManager.updateWinNum(room.getLeftPlayer().getName());
             }
         }
     }
@@ -300,7 +333,7 @@ public class ChessWebSocket {
 
     private void handleChat(Map<String, Object> msgMap) {
         String content = (String) msgMap.get("content");
-        if (currentRoomId >= 0) {
+        if (currentRoomId >= 0 && content != null && !content.trim().isEmpty()) {
             RoomPojo room = MyServer.getMyServer().getRooms().get(currentRoomId);
             sendToOpponent(room, createMessage("chat", Map.of(
                 "from", user.getName(),
@@ -339,7 +372,6 @@ public class ChessWebSocket {
                 )));
                 
                 broadcastToAll(createMessage("roomList", rooms));
-                broadcastRoomUpdate(room);
                 return;
             }
         }
@@ -368,8 +400,9 @@ public class ChessWebSocket {
 
     private void broadcastRoomUpdate(RoomPojo room) {
         for (WebClient client : clients.values()) {
-            if (client.getWebSocket().currentRoomId == room.getRid()) {
-                client.getWebSocket().sendMessage(createMessage("roomUpdate", room));
+            ChessWebSocket ws = client.getWebSocket();
+            if (ws.currentRoomId == room.getRid()) {
+                ws.sendMessage(createMessage("roomUpdate", room));
             }
         }
     }
@@ -401,7 +434,7 @@ public class ChessWebSocket {
         for (WebClient client : clients.values()) {
             try {
                 client.getSession().getRemote().sendString(message);
-            } catch (IOException e) {
+            } catch (Exception e) {
                 e.printStackTrace();
             }
         }
@@ -424,7 +457,7 @@ public class ChessWebSocket {
             if (session != null && session.isOpen()) {
                 session.getRemote().sendString(message);
             }
-        } catch (IOException e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }

@@ -122,3 +122,4 @@ msg\ServerWinMsg.class
 chess\Room$5.class
 dao\IUserDaoImp.class
 entity\UpdatePicture$1.class
+web\UserManager.class

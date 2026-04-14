@@ -8,6 +8,7 @@ C:\work1\game\src\msg\ServerBackFail.java
 C:\work1\game\src\msg\ServerRoomPlayerMsg.java
 C:\work1\game\src\msg\ClientBeReady.java
 C:\work1\game\src\msg\ServerDefeatmsg.java
+C:\work1\game\src\web\UserManager.java
 C:\work1\game\src\entity\User.java
 C:\work1\game\src\msg\ClientGameOver.java
 C:\work1\game\src\msg\ClientLogoutMsg.java
