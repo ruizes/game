@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋 - 在线对战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-screen, .room-list-screen, .game-screen {
+            display: none;
+        }
+
+        .login-screen.active, .room-list-screen.active, .game-screen.active {
+            display: block;
+        }
+
+        .login-form {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%);
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .room-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .room-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 3px solid transparent;
+        }
+
+        .room-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .room-card.idle {
+            border-color: #4facfe;
+        }
+
+        .room-card.wait {
+            border-color: #fa709a;
+        }
+
+        .room-card.playing {
+            border-color: #ff0844;
+            opacity: 0.7;
+        }
+
+        .room-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .room-status {
+            font-size: 14px;
+            color: #666;
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .room-status.idle {
+            background: #4facfe;
+            color: white;
+        }
+
+        .room-status.wait {
+            background: #fa709a;
+            color: white;
+        }
+
+        .room-status.playing {
+            background: #ff0844;
+            color: white;
+        }
+
+        .player-info {
+            font-size: 12px;
+            color: #888;
+            margin-top: 10px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .player-panel {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 20px;
+            width: 200px;
+        }
+
+        .player-panel h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .player-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .player-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .chess-board-container {
+            position: relative;
+        }
+
+        #chessBoard {
+            background: #deb887;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .chat-container {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 15px;
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            height: 540px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .chat-message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+
+        .chat-message.other {
+            background: #e3f2fd;
+            margin-right: auto;
+        }
+
+        .chat-message.self {
+            background: #f3e5f5;
+            margin-left: auto;
+        }
+
+        .chat-sender {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 3px;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 5px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .status-bar {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+        }
+
+        .user-info span {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .ready-indicator {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        .ready-indicator.ready {
+            background: #4caf50;
+        }
+
+        .ready-indicator.not-ready {
+            background: #ff9800;
+        }
+
+        .turn-indicator {
+            text-align: center;
+            padding: 10px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .stone-indicator {
+            display: inline-block;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .stone-indicator.black {
+            background: radial-gradient(circle at 30% 30%, #666, #000);
+        }
+
+        .stone-indicator.white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ccc);
+            border: 1px solid #aaa;
+        }
+
+        .online-users {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .online-users h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .user-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .user-item {
+            padding: 8px 12px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+
+        .user-dot {
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .quick-enter {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 五子棋在线对战</h1>
+
+        <!-- 登录界面 -->
+        <div id="loginScreen" class="login-screen active">
+            <div class="login-form">
+                <div class="form-group">
+                    <label for="username">请输入您的昵称</label>
+                    <input type="text" id="username" placeholder="输入昵称开始游戏..." maxlength="20">
+                </div>
+                <button class="btn btn-block" onclick="login()">开始游戏</button>
+            </div>
+        </div>
+
+        <!-- 房间列表界面 -->
+        <div id="roomListScreen" class="room-list-screen">
+            <div class="user-info">
+                <span>👤 玩家: <span id="currentUser"></span></span>
+                <button class="btn btn-secondary" onclick="logout()">退出登录</button>
+            </div>
+
+            <div class="quick-enter">
+                <button class="btn btn-success btn-block" onclick="quickEnter()">🚀 快速加入房间</button>
+            </div>
+
+            <div class="online-users">
+                <h3>🟢 在线玩家</h3>
+                <div id="userList" class="user-list"></div>
+            </div>
+
+            <h3 style="margin-bottom: 15px; color: #333;">🏠 选择房间</h3>
+            <div id="roomGrid" class="room-grid"></div>
+        </div>
+
+        <!-- 游戏界面 -->
+        <div id="gameScreen" class="game-screen">
+            <div class="status-bar" id="statusBar">等待游戏开始...</div>
+
+            <div class="game-container">
+                <!-- 左侧玩家面板 -->
+                <div class="player-panel">
+                    <h3>⬛ 黑棋</h3>
+                    <div class="player-name" id="blackPlayerName">等待加入...</div>
+                    <div id="blackReady" class="ready-indicator not-ready"></div>
+                    <div class="player-stats">
+                        <div class="stat">
+                            <div class="stat-value" id="blackWins">0</div>
+                            <div class="stat-label">胜</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="blackLosses">0</div>
+                            <div class="stat-label">负</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 棋盘 -->
+                <div class="chess-board-container">
+                    <canvas id="chessBoard" width="540" height="540"></canvas>
+                </div>
+
+                <!-- 右侧玩家面板 -->
+                <div class="player-panel">
+                    <h3>⬜ 白棋</h3>
+                    <div class="player-name" id="whitePlayerName">等待加入...</div>
+                    <div id="whiteReady" class="ready-indicator not-ready"></div>
+                    <div class="player-stats">
+                        <div class="stat">
+                            <div class="stat-value" id="whiteWins">0</div>
+                            <div class="stat-label">胜</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="whiteLosses">0</div>
+                            <div class="stat-label">负</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 聊天面板 -->
+                <div class="chat-container">
+                    <h3 style="margin-bottom: 10px; color: #333;">💬 聊天</h3>
+                    <div id="chatMessages" class="chat-messages"></div>
+                    <div class="chat-input-container">
+                        <input type="text" id="chatInput" class="chat-input" placeholder="输入消息..." onkeypress="handleChatKeypress(event)">
+                        <button class="btn" onclick="sendChat()">发送</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="game-controls">
+                <button class="btn btn-success" id="readyBtn" onclick="toggleReady()">准备</button>
+                <button class="btn btn-warning" id="regretBtn" onclick="requestRegret()" disabled>悔棋</button>
+                <button class="btn btn-danger" id="surrenderBtn" onclick="requestSurrender()" disabled>认输</button>
+                <button class="btn btn-secondary" onclick="exitRoom()">退出房间</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalTitle">提示</h2>
+            <p id="modalMessage"></p>
+            <div id="modalButtons" class="modal-buttons"></div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentUser = null;
+        let currentRoomId = -1;
+        let isLeft = false;
+        let isBlack = false;
+        let gameStarted = false;
+        let myTurn = false;
+        let board = Array(15).fill(null).map(() => Array(15).fill(0));
+        let lastMove = null;
+
+        const BOARD_SIZE = 15;
+        const CELL_SIZE = 36;
+        const PADDING = 27;
+        const STONE_RADIUS = 14;
+
+        const canvas = document.getElementById('chessBoard');
+        const ctx = canvas.getContext('2d');
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('WebSocket连接成功');
+            };
+            
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleMessage(message);
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket连接关闭');
+                showModal('连接断开', '与服务器的连接已断开，请刷新页面重新连接。', [
+                    { text: '刷新', action: () => location.reload() }
+                ]);
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket错误:', error);
+            };
+        }
+
+        function handleMessage(message) {
+            console.log('收到消息:', message);
+            
+            switch (message.type) {
+                case 'loginSuccess':
+                    handleLoginSuccess(message.data);
+                    break;
+                case 'roomList':
+                    updateRoomList(message.data);
+                    break;
+                case 'userList':
+                    updateUserList(message.data);
+                    break;
+                case 'enterRoomSuccess':
+                    handleEnterRoomSuccess(message.data);
+                    break;
+                case 'roomUpdate':
+                    handleRoomUpdate(message.data);
+                    break;
+                case 'gameStart':
+                    handleGameStart(message.data);
+                    break;
+                case 'opponentMove':
+                    handleOpponentMove(message.data);
+                    break;
+                case 'regretRequest':
+                    handleRegretRequest(message.data);
+                    break;
+                case 'regretResult':
+                    handleRegretResult(message.data);
+                    break;
+                case 'gameOver':
+                    handleGameOver(message.data);
+                    break;
+                case 'opponentExit':
+                    handleOpponentExit();
+                    break;
+                case 'chat':
+                    handleChatMessage(message.data);
+                    break;
+                case 'error':
+                    showModal('错误', message.data, [
+                        { text: '确定', action: () => hideModal() }
+                    ]);
+                    break;
+            }
+        }
+
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            if (!username) {
+                showModal('提示', '请输入昵称', [
+                    { text: '确定', action: () => hideModal() }
+                ]);
+                return;
+            }
+            
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                connectWebSocket();
+                setTimeout(() => {
+                    sendLogin(username);
+                }, 500);
+            } else {
+                sendLogin(username);
+            }
+        }
+
+        function sendLogin(username) {
+            ws.send(JSON.stringify({
+                type: 'login',
+                username: username
+            }));
+        }
+
+        function handleLoginSuccess(user) {
+            currentUser = user;
+            document.getElementById('currentUser').textContent = user.name;
+            showScreen('roomListScreen');
+        }
+
+        function logout() {
+            currentUser = null;
+            currentRoomId = -1;
+            showScreen('loginScreen');
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.login-screen, .room-list-screen, .game-screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function updateRoomList(rooms) {
+            const grid = document.getElementById('roomGrid');
+            grid.innerHTML = '';
+            
+            rooms.forEach((room, index) => {
+                const card = document.createElement('div');
+                card.className = `room-card ${getStatusClass(room.status)}`;
+                
+                let statusText = '';
+                let playerInfo = '';
+                
+                switch (room.status) {
+                    case 0:
+                        statusText = '空闲';
+                        playerInfo = '等待加入';
+                        break;
+                    case 1:
+                        statusText = '等待';
+                        playerInfo = room.leftPlayer ? 
+                            `黑棋: ${room.leftPlayer.name}` : 
+                            `白棋: ${room.rightPlayer ? room.rightPlayer.name : ''}`;
+                        break;
+                    case 2:
+                        statusText = '游戏中';
+                        playerInfo = `${room.leftPlayer ? room.leftPlayer.name : '?'} VS ${room.rightPlayer ? room.rightPlayer.name : '?'}`;
+                        break;
+                }
+                
+                card.innerHTML = `
+                    <div class="room-number">房间 ${index + 1}</div>
+                    <div class="room-status ${getStatusClass(room.status)}">${statusText}</div>
+                    <div class="player-info">${playerInfo}</div>
+                `;
+                
+                card.onclick = () => selectRoom(index, room);
+                grid.appendChild(card);
+            });
+        }
+
+        function getStatusClass(status) {
+            switch (status) {
+                case 0: return 'idle';
+                case 1: return 'wait';
+                case 2: return 'playing';
+                default: return 'idle';
+            }
+        }
+
+        function updateUserList(users) {
+            const list = document.getElementById('userList');
+            list.innerHTML = '';
+            
+            users.forEach(user => {
+                const item = document.createElement('div');
+                item.className = 'user-item';
+                item.innerHTML = `
+                    <div class="user-dot"></div>
+                    <span>${user.name}</span>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function selectRoom(roomId, room) {
+            if (room.status === 2) {
+                showModal('提示', '该房间正在游戏中，请选择其他房间。', [
+                    { text: '确定', action: () => hideModal() }
+                ]);
+                return;
+            }
+            
+            let isLeftChoice = true;
+            if (room.status === 1) {
+                if (room.leftPlayer) {
+                    isLeftChoice = false;
+                }
+            }
+            
+            ws.send(JSON.stringify({
+                type: 'enterRoom',
+                roomId: roomId,
+                isLeft: isLeftChoice
+            }));
+        }
+
+        function quickEnter() {
+            ws.send(JSON.stringify({
+                type: 'quickEnter'
+            }));
+        }
+
+        function handleEnterRoomSuccess(data) {
+            currentRoomId = data.roomId;
+            isLeft = data.isLeft;
+            isBlack = isLeft;
+            
+            showScreen('gameScreen');
+            updateGameUI(data.room);
+            drawBoard();
+        }
+
+        function handleRoomUpdate(room) {
+            updateGameUI(room);
+        }
+
+        function updateGameUI(room) {
+            document.getElementById('blackPlayerName').textContent = 
+                room.leftPlayer ? room.leftPlayer.name : '等待加入...';
+            document.getElementById('whitePlayerName').textContent = 
+                room.rightPlayer ? room.rightPlayer.name : '等待加入...';
+            
+            if (room.leftPlayer) {
+                document.getElementById('blackWins').textContent = room.leftPlayer.winNum || 0;
+                document.getElementById('blackLosses').textContent = room.leftPlayer.loseNum || 0;
+            }
+            if (room.rightPlayer) {
+                document.getElementById('whiteWins').textContent = room.rightPlayer.winNum || 0;
+                document.getElementById('whiteLosses').textContent = room.rightPlayer.loseNum || 0;
+            }
+            
+            const blackReady = document.getElementById('blackReady');
+            const whiteReady = document.getElementById('whiteReady');
+            
+            blackReady.className = `ready-indicator ${room.leftReady ? 'ready' : 'not-ready'}`;
+            whiteReady.className = `ready-indicator ${room.rightReady ? 'ready' : 'not-ready'}`;
+            
+            updateStatusBar(room);
+        }
+
+        function updateStatusBar(room) {
+            const statusBar = document.getElementById('statusBar');
+            
+            if (!gameStarted) {
+                if (room.status === 0) {
+                    statusBar.textContent = '等待对手加入...';
+                } else if (room.status === 1) {
+                    statusBar.textContent = '点击"准备"按钮开始游戏';
+                } else {
+                    statusBar.textContent = '双方准备中...';
+                }
+            } else {
+                if (myTurn) {
+                    statusBar.innerHTML = `<span class="stone-indicator ${isBlack ? 'black' : 'white'}"></span>轮到你下棋了！`;
+                } else {
+                    statusBar.innerHTML = `<span class="stone-indicator ${isBlack ? 'white' : 'black'}"></span>对手思考中...`;
+                }
+            }
+        }
+
+        function handleGameStart(data) {
+            gameStarted = true;
+            myTurn = data.isBlack;
+            
+            document.getElementById('readyBtn').disabled = true;
+            document.getElementById('regretBtn').disabled = false;
+            document.getElementById('surrenderBtn').disabled = false;
+            
+            resetBoard();
+            updateStatusBar({ status: 2 });
+        }
+
+        function toggleReady() {
+            ws.send(JSON.stringify({
+                type: 'ready'
+            }));
+        }
+
+        function drawBoard() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#deb887';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = '#8b4513';
+            ctx.lineWidth = 1;
+            
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                ctx.beginPath();
+                ctx.moveTo(PADDING + i * CELL_SIZE, PADDING);
+                ctx.lineTo(PADDING + i * CELL_SIZE, PADDING + (BOARD_SIZE - 1) * CELL_SIZE);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(PADDING, PADDING + i * CELL_SIZE);
+                ctx.lineTo(PADDING + (BOARD_SIZE - 1) * CELL_SIZE, PADDING + i * CELL_SIZE);
+                ctx.stroke();
+            }
+            
+            const starPoints = [
+                [3, 3], [3, 11], [11, 3], [11, 11], [7, 7]
+            ];
+            
+            ctx.fillStyle = '#8b4513';
+            starPoints.forEach(([x, y]) => {
+                ctx.beginPath();
+                ctx.arc(PADDING + x * CELL_SIZE, PADDING + y * CELL_SIZE, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            drawStones();
+        }
+
+        function drawStones() {
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                for (let j = 0; j < BOARD_SIZE; j++) {
+                    if (board[i][j] !== 0) {
+                        drawStone(i, j, board[i][j]);
+                    }
+                }
+            }
+            
+            if (lastMove) {
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 2;
+                const x = PADDING + lastMove.x * CELL_SIZE;
+                const y = PADDING + lastMove.y * CELL_SIZE;
+                ctx.beginPath();
+                ctx.moveTo(x - 8, y);
+                ctx.lineTo(x + 8, y);
+                ctx.moveTo(x, y - 8);
+                ctx.lineTo(x, y + 8);
+                ctx.stroke();
+            }
+        }
+
+        function drawStone(x, y, color) {
+            const centerX = PADDING + x * CELL_SIZE;
+            const centerY = PADDING + y * CELL_SIZE;
+            
+            const gradient = ctx.createRadialGradient(
+                centerX - 4, centerY - 4, 2,
+                centerX, centerY, STONE_RADIUS
+            );
+            
+            if (color === 2) {
+                gradient.addColorStop(0, '#666');
+                gradient.addColorStop(1, '#000');
+            } else {
+                gradient.addColorStop(0, '#fff');
+                gradient.addColorStop(1, '#ccc');
+            }
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, STONE_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (color === 1) {
+                ctx.strokeStyle = '#aaa';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        canvas.addEventListener('click', (e) => {
+            if (!gameStarted || !myTurn) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            
+            const x = Math.round((clickX - PADDING) / CELL_SIZE);
+            const y = Math.round((clickY - PADDING) / CELL_SIZE);
+            
+            if (x < 0 || x >= BOARD_SIZE || y < 0 || y >= BOARD_SIZE) return;
+            if (board[x][y] !== 0) return;
+            
+            const color = isBlack ? 2 : 1;
+            board[x][y] = color;
+            lastMove = { x, y };
+            
+            drawBoard();
+            
+            ws.send(JSON.stringify({
+                type: 'move',
+                x: x,
+                y: y,
+                color: color
+            }));
+            
+            myTurn = false;
+            updateStatusBar({ status: 2 });
+            
+            if (checkWin(x, y, color)) {
+                setTimeout(() => {
+                    showModal('🎉 恭喜！', '你赢了！', [
+                        { text: '确定', action: () => { hideModal(); resetGame(); } }
+                    ]);
+                }, 500);
+            }
+        });
+
+        function handleOpponentMove(data) {
+            const { x, y, color } = data;
+            board[x][y] = color;
+            lastMove = { x, y };
+            drawBoard();
+            
+            myTurn = true;
+            updateStatusBar({ status: 2 });
+            
+            if (checkWin(x, y, color)) {
+                setTimeout(() => {
+                    showModal('😢 遗憾', '你输了！', [
+                        { text: '确定', action: () => { hideModal(); resetGame(); } }
+                    ]);
+                }, 500);
+            }
+        }
+
+        function checkWin(x, y, color) {
+            const directions = [
+                [1, 0],
+                [0, 1],
+                [1, 1],
+                [1, -1]
+            ];
+            
+            for (const [dx, dy] of directions) {
+                let count = 1;
+                
+                for (let i = 1; i < 5; i++) {
+                    const nx = x + dx * i;
+                    const ny = y + dy * i;
+                    if (nx >= 0 && nx < BOARD_SIZE && ny >= 0 && ny < BOARD_SIZE && board[nx][ny] === color) {
+                        count++;
+                    } else {
+                        break;
+                    }
+                }
+                
+                for (let i = 1; i < 5; i++) {
+                    const nx = x - dx * i;
+                    const ny = y - dy * i;
+                    if (nx >= 0 && nx < BOARD_SIZE && ny >= 0 && ny < BOARD_SIZE && board[nx][ny] === color) {
+                        count++;
+                    } else {
+                        break;
+                    }
+                }
+                
+                if (count >= 5) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }
+
+        function resetBoard() {
+            board = Array(15).fill(null).map(() => Array(15).fill(0));
+            lastMove = null;
+            drawBoard();
+        }
+
+        function resetGame() {
+            gameStarted = false;
+            myTurn = false;
+            document.getElementById('readyBtn').disabled = false;
+            document.getElementById('regretBtn').disabled = true;
+            document.getElementById('surrenderBtn').disabled = true;
+            resetBoard();
+        }
+
+        function requestRegret() {
+            showModal('悔棋请求', '确定要请求悔棋吗？', [
+                { text: '确定', action: () => { hideModal(); sendRegretRequest(); } },
+                { text: '取消', action: () => hideModal() }
+            ]);
+        }
+
+        function sendRegretRequest() {
+            ws.send(JSON.stringify({
+                type: 'regret'
+            }));
+        }
+
+        function handleRegretRequest(data) {
+            showModal('悔棋请求', `${data.from} 请求悔棋，是否同意？`, [
+                { text: '同意', action: () => { hideModal(); sendRegretResult(true); } },
+                { text: '拒绝', action: () => { hideModal(); sendRegretResult(false); } }
+            ]);
+        }
+
+        function sendRegretResult(agreed) {
+            ws.send(JSON.stringify({
+                type: 'regretResult',
+                agreed: agreed
+            }));
+        }
+
+        function handleRegretResult(data) {
+            if (data.agreed) {
+                showModal('悔棋成功', '对方同意了你的悔棋请求！', [
+                    { text: '确定', action: () => { hideModal(); undoLastMove(); } }
+                ]);
+            } else {
+                showModal('悔棋失败', '对方拒绝了你的悔棋请求！', [
+                    { text: '确定', action: () => hideModal() }
+                ]);
+            }
+        }
+
+        function undoLastMove() {
+            if (lastMove) {
+                board[lastMove.x][lastMove.y] = 0;
+                lastMove = null;
+                drawBoard();
+                myTurn = true;
+                updateStatusBar({ status: 2 });
+            }
+        }
+
+        function requestSurrender() {
+            showModal('认输', '确定要认输吗？', [
+                { text: '确定', action: () => { hideModal(); sendSurrender(); } },
+                { text: '取消', action: () => hideModal() }
+            ]);
+        }
+
+        function sendSurrender() {
+            ws.send(JSON.stringify({
+                type: 'surrender'
+            }));
+            handleGameOver({ winner: isLeft ? 'right' : 'left', reason: '认输' });
+        }
+
+        function handleGameOver(data) {
+            const won = (data.winner === 'left' && isLeft) || (data.winner === 'right' && !isLeft);
+            showModal(won ? '🎉 恭喜！' : '😢 遗憾', won ? '你赢了！' : '你输了！', [
+                { text: '确定', action: () => { hideModal(); resetGame(); } }
+            ]);
+        }
+
+        function handleOpponentExit() {
+            showModal('对手退出', '对手已退出房间。', [
+                { text: '确定', action: () => { hideModal(); resetGame(); } }
+            ]);
+        }
+
+        function exitRoom() {
+            if (gameStarted) {
+                showModal('确认退出', '游戏进行中，确定要退出吗？', [
+                    { text: '确定', action: () => { hideModal(); sendExitRoom(); } },
+                    { text: '取消', action: () => hideModal() }
+                ]);
+            } else {
+                sendExitRoom();
+            }
+        }
+
+        function sendExitRoom() {
+            ws.send(JSON.stringify({
+                type: 'exitRoom'
+            }));
+            currentRoomId = -1;
+            resetGame();
+            showScreen('roomListScreen');
+        }
+
+        function handleChatKeypress(e) {
+            if (e.key === 'Enter') {
+                sendChat();
+            }
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chatInput');
+            const content = input.value.trim();
+            
+            if (!content) return;
+            
+            ws.send(JSON.stringify({
+                type: 'chat',
+                content: content
+            }));
+            
+            addChatMessage(currentUser.name, content, true);
+            input.value = '';
+        }
+
+        function handleChatMessage(data) {
+            addChatMessage(data.from, data.content, false);
+        }
+
+        function addChatMessage(from, content, isSelf) {
+            const messages = document.getElementById('chatMessages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `chat-message ${isSelf ? 'self' : 'other'}`;
+            msgDiv.innerHTML = `
+                <div class="chat-sender">${from}</div>
+                <div>${content}</div>
+            `;
+            messages.appendChild(msgDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function showModal(title, message, buttons) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            
+            const buttonsContainer = document.getElementById('modalButtons');
+            buttonsContainer.innerHTML = '';
+            
+            buttons.forEach(btn => {
+                const button = document.createElement('button');
+                button.className = 'btn';
+                button.textContent = btn.text;
+                button.onclick = btn.action;
+                buttonsContainer.appendChild(button);
+            });
+            
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function hideModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        document.getElementById('username').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+
+        connectWebSocket();
+        drawBoard();
+    </script>
+</body>
+</html>
