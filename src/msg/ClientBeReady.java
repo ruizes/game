@@ -41,11 +41,6 @@ public class ClientBeReady extends BaseMsg {
 
 
   public void doBiz() {
-    /*System.out.println(roompojo.equals(this.getRoompojo()));
-		System.out.println("3333333");
-		System.out.println(this);
-		System.out.println(this.roompojo);
-		System.out.println("3333333");*/
     RoomPojo roompojo = MyServer.getMyServer().getRooms().get(roomid);
     System.out.println("123" + roompojo);
     if (roompojo.isLeftReady() && roompojo.isRightReady()) {
@@ -59,6 +54,9 @@ public class ClientBeReady extends BaseMsg {
         if (roompojo.getRightPlayer() != null) {
           ServerBeReady msg4 = new ServerBeReady(roompojo);
           MyServer.getMyServer().sendMsgToClient(msg4, roompojo.getRightPlayer());
+          for (entity.User watcher : roompojo.getWatchers()) {
+            MyServer.getMyServer().sendMsgToClient(msg4, watcher);
+          }
         }
         return;
       } else
@@ -68,6 +66,9 @@ public class ClientBeReady extends BaseMsg {
       if (roompojo.getRightPlayer() != null) {
         ServerBeReady msg4 = new ServerBeReady(roompojo);
         MyServer.getMyServer().sendMsgToClient(msg4, roompojo.getRightPlayer());
+        for (entity.User watcher : roompojo.getWatchers()) {
+          MyServer.getMyServer().sendMsgToClient(msg4, watcher);
+        }
       }
       if (roompojo.isRightReady()) {
         System.out.println("左边右边都准备了");
@@ -75,6 +76,9 @@ public class ClientBeReady extends BaseMsg {
         MyServer.getMyServer().sendMsgToClient(msg, roompojo.getLeftPlayer());
         ServerStartGame msg2 = new ServerStartGame();
         MyServer.getMyServer().sendMsgToClient(msg2, roompojo.getRightPlayer());
+        for (entity.User watcher : roompojo.getWatchers()) {
+          MyServer.getMyServer().sendMsgToClient(msg, watcher);
+        }
         return;
       }
     } else {
@@ -85,6 +89,9 @@ public class ClientBeReady extends BaseMsg {
         if (null != roompojo.getLeftPlayer()) {
           ServerBeReady msg4 = new ServerBeReady(roompojo);
           MyServer.getMyServer().sendMsgToClient(msg4, roompojo.getLeftPlayer());
+          for (entity.User watcher : roompojo.getWatchers()) {
+            MyServer.getMyServer().sendMsgToClient(msg4, watcher);
+          }
         }
         return;
       } else
@@ -94,9 +101,11 @@ public class ClientBeReady extends BaseMsg {
       if (null != roompojo.getLeftPlayer()) {
         ServerBeReady msg4 = new ServerBeReady(roompojo);
         MyServer.getMyServer().sendMsgToClient(msg4, roompojo.getLeftPlayer());
+        for (entity.User watcher : roompojo.getWatchers()) {
+          MyServer.getMyServer().sendMsgToClient(msg4, watcher);
+        }
       }
       if (roompojo.isLeftReady()) {
-        // 报文还没写完整
         System.out.println("左边右边都准备了");
         roompojo.setRightReady(true);
         System.out.println("----------------");
@@ -105,6 +114,9 @@ public class ClientBeReady extends BaseMsg {
 
         ServerStartGame msg2 = new ServerStartGame();
         MyServer.getMyServer().sendMsgToClient(msg2, roompojo.getRightPlayer());
+        for (entity.User watcher : roompojo.getWatchers()) {
+          MyServer.getMyServer().sendMsgToClient(msg, watcher);
+        }
         return;
       }
 

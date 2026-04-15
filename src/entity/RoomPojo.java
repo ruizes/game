@@ -1,6 +1,8 @@
 package entity;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 /**
  * 房间实体类
  * @author john
@@ -19,6 +21,7 @@ public class RoomPojo implements Serializable{
 	private boolean isRightReady=false;//右边玩家是否准备
 	private boolean isLeftPlay=false;//左边玩家是否可落子
 	private boolean isRightPlay=false;//右边玩家是否可落子
+	private List<User> watchers = new ArrayList<User>();//观战者列表
 
 	public boolean isLeftReady() {
 		return isLeftReady;
@@ -75,8 +78,31 @@ public class RoomPojo implements Serializable{
 		this.rightPlayer = rightPlayer;
 		this.status = status;
 	}
+	
+	public List<User> getWatchers() {
+		return watchers;
+	}
+	
+	public void setWatchers(List<User> watchers) {
+		this.watchers = watchers;
+	}
+	
+	public void addWatcher(User user) {
+		if (!watchers.contains(user)) {
+			watchers.add(user);
+		}
+	}
+	
+	public void removeWatcher(User user) {
+		watchers.remove(user);
+	}
+	
+	public int getWatcherCount() {
+		return watchers.size();
+	}
+	
 	public String toString(){
-		return "房间号: "+rid+"状态: "+status+", 左边玩家: "+leftPlayer+",是否准备"+isLeftReady()+", 右边玩家: "+rightPlayer;
+		return "房间号: "+rid+"状态: "+status+", 左边玩家: "+leftPlayer+",是否准备"+isLeftReady()+", 右边玩家: "+rightPlayer+", 观战者数量: "+watchers.size();
 	}
 	
 	

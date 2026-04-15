@@ -11,7 +11,7 @@ public class ClientGameOver extends BaseMsg{
     private int roomid;
 	private boolean isleft;
 	
-	
+
 
 	public int getRoomid() {
 		return roomid;
@@ -58,6 +58,9 @@ public class ClientGameOver extends BaseMsg{
 			MyServer.getMyServer().sendMsgToClient(msg, roompojo.getLeftPlayer());
 			ServerDefeatmsg msg2=new ServerDefeatmsg();
 			MyServer.getMyServer().sendMsgToClient(msg2, roompojo.getRightPlayer());
+			for (entity.User watcher : roompojo.getWatchers()) {
+				MyServer.getMyServer().sendMsgToClient(msg2, watcher);
+			}
 		}
 		else{
 			MyServer.getMyServer().updateWinNum(roompojo.getRightPlayer());
@@ -66,9 +69,9 @@ public class ClientGameOver extends BaseMsg{
 			MyServer.getMyServer().sendMsgToClient(msg, roompojo.getRightPlayer());
 			ServerDefeatmsg msg2=new ServerDefeatmsg();
 			MyServer.getMyServer().sendMsgToClient(msg2, roompojo.getLeftPlayer());
+			for (entity.User watcher : roompojo.getWatchers()) {
+				MyServer.getMyServer().sendMsgToClient(msg2, watcher);
+			}
 		}
 	}
 }
-
-
-

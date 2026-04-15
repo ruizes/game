@@ -436,6 +436,27 @@ public class RoomList extends JFrame {
           MyClient.getMyClient().sendMsg(msg);//发给服务器
         }
       });
+      
+      JButton watchButton = new JButton("观战");
+      watchButton.setPreferredSize(new Dimension(60, 25));
+      watchButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+      final int roomIndex = i;
+      watchButton.addActionListener(new ActionListener() {
+        public void actionPerformed(ActionEvent e) {
+          System.out.println("点击观战按钮，房间号: " + roomIndex);
+          ClientWatchMsg msg = new ClientWatchMsg(roomIndex, user);
+          MyClient.getMyClient().sendMsg(msg);
+        }
+      });
+      jpanel.add(watchButton);
+      
+      if (r1.getWatcherCount() > 0) {
+        JLabel watcherCountLabel = new JLabel("(" + r1.getWatcherCount() + "人观战)");
+        watcherCountLabel.setFont(new Font("宋体", Font.PLAIN, 10));
+        watcherCountLabel.setForeground(Color.RED);
+        jpanel.add(watcherCountLabel);
+      }
+      
       panel_4.add(jpanel);
     }
     RoomList.this.validate();//强制刷新主窗口
@@ -444,6 +465,11 @@ public class RoomList extends JFrame {
   public void toRoom(int roomid, boolean isleft,User user) {
 
 	  new Room(roomid,isleft,this,user);
+    this.setVisible(false);
+  }
+  
+  public void toWatchRoom(int roomid, User user, RoomPojo roomPojo) {
+    new Room(roomid, this, user, roomPojo);
     this.setVisible(false);
   }
 

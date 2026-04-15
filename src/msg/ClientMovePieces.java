@@ -80,12 +80,16 @@ public class ClientMovePieces extends BaseMsg{
 	public void doBiz() {
 		System.out.println(chess[0][0]);
 		RoomPojo roompojo =MyServer.getMyServer().getRooms().get(roomid);
+		ServerMovePieces msg=new ServerMovePieces(chess,backChess,x,y);
+		
 		if(isleft){
-			ServerMovePieces msg=new ServerMovePieces(chess,backChess,x,y);
 			MyServer.getMyServer().sendMsgToClient(msg, roompojo.getRightPlayer());
 		}else{
-			ServerMovePieces msg=new ServerMovePieces(chess,backChess,x,y);
 			MyServer.getMyServer().sendMsgToClient(msg, roompojo.getLeftPlayer());
+		}
+		
+		for (entity.User watcher : roompojo.getWatchers()) {
+			MyServer.getMyServer().sendMsgToClient(msg, watcher);
 		}
 	}
 
