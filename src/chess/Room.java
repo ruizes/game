@@ -5,6 +5,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -12,6 +13,9 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
 
 import msg.*;
 import net.MyClient;
@@ -40,8 +44,13 @@ public class Room extends JFrame {
   JLabel ready = new JLabel();
   JLabel ready1 = new JLabel();
   JLabel label_4;
-  //private boolean isLeftPlay=false;//左边玩家是否可落子
-  //private boolean isRightPlay=false;//右边玩家是否可落子
+  
+  private boolean isWatcher = false;
+  private List<User> watchers = new ArrayList<User>();
+  private JTextArea roomChatArea;
+  private JTextField roomChatInput;
+  private JLabel watcherCountLabel;
+  
 
 
   public boolean isCanplay() {
@@ -65,10 +74,6 @@ public class Room extends JFrame {
     this.chessPanel = chessPanel;
   }
 
-  /**
-   * @wbp.parser.constructor
-   */
-
   public Room(int roomid, boolean isleft, RoomList roomList, User user) {
     this.user = user;
     this.roomList = roomList;
@@ -76,8 +81,22 @@ public class Room extends JFrame {
     System.out.println("网络对战");
     this.rid = roomid;
     this.isleft = isleft;
+    this.isWatcher = false;
     init(0);
 
+  }
+  
+  public Room(int roomid, RoomList roomList, User user, RoomPojo roomPojo) {
+    this.user = user;
+    this.roomList = roomList;
+    MyClient.getMyClient().setRoom(this);
+    System.out.println("观战模式");
+    this.rid = roomid;
+    this.isWatcher = true;
+    this.leftPlayer = roomPojo.getLeftPlayer();
+    this.rightPlayer = roomPojo.getRightPlayer();
+    this.watchers = roomPojo.getWatchers();
+    init(2);
   }
 
   public RoomList getRoomList() {
@@ -129,13 +148,26 @@ public class Room extends JFrame {
     init(1);// 人机
   }
   JLabel label_3;
-  /**
-   * 功能：初始化房间、棋盘 作者：林珊珊
-   */
-  public void init(final int model) {// 联网对战0 人机对战1
+  
+  public void updateWatchers(List<User> watchers) {
+    this.watchers = watchers;
+    if (watcherCountLabel != null) {
+      watcherCountLabel.setText("观战者: " + watchers.size() + "人");
+    }
+  }
+  
+  public void showRoomChatMsg(String sender, String content) {
+    if (roomChatArea != null) {
+      String str1 = roomChatArea.getText();
+      roomChatArea.setText(str1 + "\n" + sender + " : " + content + "\n");
+      roomChatArea.setCaretPosition(roomChatArea.getDocument().getLength());
+    }
+  }
+
+  public void init(final int model) {
     this.setIconImage(new ImageIcon("resource/imag/logo.png").getImage());
 
-    this.setTitle("五子棋");
+    this.setTitle("五子棋" + (isWatcher ? " - 观战模式" : ""));
     this.setSize(1000, 800);
     this.setResizable(false);
     this.setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -143,7 +175,7 @@ public class Room extends JFrame {
     setVisible(true);
     getContentPane().setLayout(null);
 
-    if (model == 0)//网络对战
+    if (model == 0 || model == 2)
       chessPanel = new ChessTable(this);
     else {
       chessPanel = new ChessTable(this, 0);
@@ -155,7 +187,28 @@ public class Room extends JFrame {
     getContentPane().add(gamer2);
     gamer2.setLayout(null);
     gamer2.setOpaque(false);
-    if (user != null) {
+    
+    if (isWatcher) {
+      if (rightPlayer != null) {
+        JLabel lblNewLabel_1 = new JLabel(rightPlayer.getName());
+        lblNewLabel_1.setBounds(85, 110, 130, 45);
+        gamer2.add(lblNewLabel_1);
+
+        JLabel label_2 = new JLabel();
+        label_2.setIcon(new ImageIcon(rightPlayer.getFileName()));
+        label_2.setBounds(62, 35, 70, 70);
+        label_2.setOpaque(false);
+        gamer2.add(label_2);
+
+        label_3 = new JLabel(rightPlayer.getWinNum() + "");
+        label_3.setBounds(85, 190, 45, 45);
+        gamer2.add(label_3);
+
+        label_4 = new JLabel(rightPlayer.getLoseNum() + "");
+        label_4.setBounds(85, 240, 45, 45);
+        gamer2.add(label_4);
+      }
+    } else if (user != null) {
       JLabel lblNewLabel_1 = new JLabel(user.getName());
       lblNewLabel_1.setBounds(85, 110, 130, 45);
       gamer2.add(lblNewLabel_1);
@@ -204,13 +257,13 @@ public class Room extends JFrame {
     label.setBounds(62, 35, 70, 70);
     label.setOpaque(false);
     gamer1.add(label);
-    /*
-		 * ImageIcon icon_ready=new ImageIcon("resource/imag/ready_icon.png");
-		 * JLabel Icon_ready = new JLabel(icon_ready); JPanel toastPanel = new
-		 * JPanel(); toastPanel.setBackground(Color.BLACK);
-		 * toastPanel.add(Icon_ready); gameRoom.add(toastPanel,
-		 * BorderLayout.SOUTH); toastPanel.setVisible(false);
-		 */
+    
+    if (isWatcher && leftPlayer != null) {
+      label.setIcon(new ImageIcon(leftPlayer.getFileName()));
+      lblNewLabel.setText(leftPlayer.getName());
+      jLabelll.setText(leftPlayer.getWinNum() + "");
+      jLabellll.setText(leftPlayer.getLoseNum() + "");
+    }
 
     JPanel chatRoom = new JPanel();
     chatRoom.setBounds(778, 100, 222, 658);
@@ -222,6 +275,57 @@ public class Room extends JFrame {
     label_1.setBounds(71, 147, 60, 348);
     chatRoom.add(label_1);
     label_1.setOpaque(false);
+    
+    if (model == 0 || model == 2) {
+      roomChatArea = new JTextArea();
+      roomChatArea.setEditable(false);
+      roomChatArea.setOpaque(false);
+      roomChatArea.setLineWrap(true);
+      roomChatArea.setBounds(10, 20, 200, 500);
+      chatRoom.add(roomChatArea);
+      
+      JScrollPane chatScroll = new JScrollPane(roomChatArea);
+      chatScroll.setBounds(10, 20, 200, 500);
+      chatScroll.setOpaque(false);
+      chatScroll.setBorder(null);
+      chatScroll.getViewport().setOpaque(false);
+      chatRoom.add(chatScroll);
+      
+      roomChatInput = new JTextField();
+      roomChatInput.setBounds(10, 530, 140, 25);
+      chatRoom.add(roomChatInput);
+      
+      final int currentRid = rid;
+      final User currentUser = user;
+      
+      roomChatInput.addKeyListener(new KeyAdapter() {
+        @Override
+        public void keyPressed(KeyEvent e) {
+          if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+            sendRoomChat(currentRid, currentUser);
+          }
+        }
+      });
+      
+      JButton sendChatBtn = new JButton("发送");
+      sendChatBtn.setBounds(155, 530, 55, 25);
+      chatRoom.add(sendChatBtn);
+      sendChatBtn.addActionListener(new ActionListener() {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+          sendRoomChat(currentRid, currentUser);
+        }
+      });
+      
+      watcherCountLabel = new JLabel("观战者: " + watchers.size() + "人");
+      watcherCountLabel.setBounds(10, 560, 200, 25);
+      watcherCountLabel.setForeground(Color.BLUE);
+      chatRoom.add(watcherCountLabel);
+      
+      if (isWatcher) {
+        showRoomChatMsg("系统", "欢迎进入观战模式！您可以观看对局并参与聊天。");
+      }
+    }
 
     JPanel logoPanel = new JPanel() {
       protected void paintComponent(Graphics g) {
@@ -243,23 +347,22 @@ public class Room extends JFrame {
     UIPanel.setLayout(null);
     UIPanel.setOpaque(false);
 
-
-    JButton But_ready = new JButton("准备");
-    But_ready.addMouseListener(new MouseAdapter() {
-      @Override
-      public void mouseClicked(MouseEvent e) {
-        if (gameStart == false) {
-          visible = !visible;
-          ready.setVisible(visible);
-          ClientBeReady msg = new ClientBeReady(rid, isleft);
-          MyClient.getMyClient().sendMsg(msg);//发给服务器
+    if (!isWatcher && model == 0) {
+      JButton But_ready = new JButton("准备");
+      But_ready.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseClicked(MouseEvent e) {
+          if (gameStart == false) {
+            visible = !visible;
+            ready.setVisible(visible);
+            ClientBeReady msg = new ClientBeReady(rid, isleft);
+            MyClient.getMyClient().sendMsg(msg);
+          }
         }
-      }
-    });
-    But_ready.setBounds(157, 5, 73, 23);
-    if (model == 0)
+      });
+      But_ready.setBounds(157, 5, 73, 23);
       UIPanel.add(But_ready);
-    else {
+    } else if (model == 1) {
       JButton refresh = new JButton("重新开始");
       refresh.addMouseListener(new MouseAdapter() {
         @Override
@@ -272,26 +375,28 @@ public class Room extends JFrame {
       UIPanel.add(refresh);
     }
 
-    /**
-     * 退出按钮
-     */
     JButton But_exit = new JButton("退出");
     But_exit.setBounds(416, 5, 73, 23);
     But_exit.addMouseListener(new MouseAdapter() {
       @Override
       public void mouseClicked(MouseEvent e) {
-        if (model == 0) {
-          if (gameStart == true) {
-            String[] options = {"我还可以再战!", "我认怂 T T"};
-            int res = JOptionPane.showOptionDialog(null, "对方把你吓尿了~~", "这样真的好吗?",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
-                null, options, options[0]);
-            if (res == 0) return;
-            ClientGameOver msg = new ClientGameOver(getRid(), !isleft);
+        if (model == 0 || model == 2) {
+          if (isWatcher) {
+            ClientOutWatchMsg msg = new ClientOutWatchMsg(rid, user);
             MyClient.getMyClient().sendMsg(msg);
+          } else {
+            if (gameStart == true) {
+              String[] options = {"我还可以再战!", "我认怂 T T"};
+              int res = JOptionPane.showOptionDialog(null, "对方把你吓尿了~~", "这样真的好吗?",
+                  JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
+                  null, options, options[0]);
+              if (res == 0) return;
+              ClientGameOver msg = new ClientGameOver(getRid(), !isleft);
+              MyClient.getMyClient().sendMsg(msg);
+            }
+            ClientOutRoomMsg msg1 = new ClientOutRoomMsg(rid, isleft);
+            MyClient.getMyClient().sendMsg(msg1);
           }
-          ClientOutRoomMsg msg1 = new ClientOutRoomMsg(rid, isleft);
-          MyClient.getMyClient().sendMsg(msg1);
         }
         chessPanel.getChessimpl().ResetGame();
         toRoomList();
@@ -300,70 +405,86 @@ public class Room extends JFrame {
     addWindowListener(new WindowAdapter() {
       @Override
       public void windowClosing(WindowEvent e) {
-        if (model == 0) {
-          ClientOutRoomMsg msg = new ClientOutRoomMsg(rid, isleft);
-          MyClient.getMyClient().sendMsg(msg);
-          ClientOffMsg msg1 = new ClientOffMsg();
-          MyClient.getMyClient().sendMsg(msg1);
+        if (model == 0 || model == 2) {
+          if (isWatcher) {
+            ClientOutWatchMsg msg = new ClientOutWatchMsg(rid, user);
+            MyClient.getMyClient().sendMsg(msg);
+          } else {
+            ClientOutRoomMsg msg = new ClientOutRoomMsg(rid, isleft);
+            MyClient.getMyClient().sendMsg(msg);
+            ClientOffMsg msg1 = new ClientOffMsg();
+            MyClient.getMyClient().sendMsg(msg1);
+          }
         }
       }
     });
     UIPanel.add(But_exit);
 
-    JButton But_regret = new JButton("悔棋");
-    But_regret.setBounds(240, 5, 78, 23);
-    But_regret.addMouseListener(new MouseAdapter() {
-      @Override
-      public void mouseClicked(MouseEvent e) {
-        if (backGame == true) {
-          String[] options = {"爸爸", "不叫"};
-          int res = JOptionPane.showOptionDialog(null, "叫爸爸", "还想悔棋?",
-              JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
-              new ImageIcon("resource/imag/back.png"), options, options[0]);
-          if (res == 0) {
-            if (model == 0) {//联机
-              beforeRegret = isCanplay();
-              setCanplay(false);
-              ClientBackChess msg = new ClientBackChess(rid, isleft);
-              MyClient.getMyClient().sendMsg(msg);//发给服务器
+    if (!isWatcher) {
+      JButton But_regret = new JButton("悔棋");
+      But_regret.setBounds(240, 5, 78, 23);
+      But_regret.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseClicked(MouseEvent e) {
+          if (backGame == true) {
+            String[] options = {"爸爸", "不叫"};
+            int res = JOptionPane.showOptionDialog(null, "叫爸爸", "还想悔棋?",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
+                new ImageIcon("resource/imag/back.png"), options, options[0]);
+            if (res == 0) {
+              if (model == 0) {
+                beforeRegret = isCanplay();
+                setCanplay(false);
+                ClientBackChess msg = new ClientBackChess(rid, isleft);
+                MyClient.getMyClient().sendMsg(msg);
 
-            } else {//人机
-              chessPanel.unpaintItem();
+              } else {
+                chessPanel.unpaintItem();
+              }
             }
           }
         }
-      }
-    });
-    UIPanel.add(But_regret);
+      });
+      UIPanel.add(But_regret);
 
-    JButton But_sur = new JButton("认输");
-    But_sur.addActionListener(new ActionListener() {
-      @Override
-      public void actionPerformed(ActionEvent e) {
-        if (model == 1) {
-          String[] options = {"我还可以再战!", "我认怂 T T"};
-          int res = JOptionPane.showOptionDialog(null, "你连机器人都打不过,还好意思认输~~", "这样真的好吗?",
-              JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
-              new ImageIcon("resource/imag/touxiang.png"), options, options[0]);
-          if (res == 1) {
-            deafeat();
-          }
-        } else {
-          if (gameStart == true) {
+      JButton But_sur = new JButton("认输");
+      But_sur.addActionListener(new ActionListener() {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+          if (model == 1) {
             String[] options = {"我还可以再战!", "我认怂 T T"};
-            int res = JOptionPane.showOptionDialog(null, "对方把你吓尿了~~", "这样真的好吗?",
+            int res = JOptionPane.showOptionDialog(null, "你连机器人都打不过,还好意思认输~~", "这样真的好吗?",
                 JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
                 new ImageIcon("resource/imag/touxiang.png"), options, options[0]);
             if (res == 1) {
-              ClientGameOver msg = new ClientGameOver(getRid(), !isleft);
-              MyClient.getMyClient().sendMsg(msg);
+              deafeat();
+            }
+          } else {
+            if (gameStart == true) {
+              String[] options = {"我还可以再战!", "我认怂 T T"};
+              int res = JOptionPane.showOptionDialog(null, "对方把你吓尿了~~", "这样真的好吗?",
+                  JOptionPane.DEFAULT_OPTION, JOptionPane.YES_NO_OPTION,
+                  new ImageIcon("resource/imag/touxiang.png"), options, options[0]);
+              if (res == 1) {
+                ClientGameOver msg = new ClientGameOver(getRid(), !isleft);
+                MyClient.getMyClient().sendMsg(msg);
+              }
             }
           }
         }
-      }
-    });
-    But_sur.setBounds(328, 5, 78, 23);
-    UIPanel.add(But_sur);
+      });
+      But_sur.setBounds(328, 5, 78, 23);
+      UIPanel.add(But_sur);
+    }
+  }
+  
+  private void sendRoomChat(int roomid, User user) {
+    String content = roomChatInput.getText().trim();
+    if (content.length() > 0) {
+      ClientRoomChatMsg msg = new ClientRoomChatMsg(roomid, user, content);
+      MyClient.getMyClient().sendMsg(msg);
+      roomChatInput.setText("");
+    }
   }
 
   public void setAnotherPlayer(RoomPojo roomPojo) {
@@ -423,9 +544,6 @@ public class Room extends JFrame {
     ready1.setVisible(false);
   }
 
-  /**
-   * 功能：跳转至房间列表页面 作者：林珊珊
-   */
   public void toRoomList() {
     if (home == null)
       roomList.setVisible(true);
@@ -452,9 +570,6 @@ public class Room extends JFrame {
       ready1.setIcon(new ImageIcon("resource/imag/black.png"));
     }
 
-    //if((isLeftPlay()==false)&&(isRightPlay()==false)){
-    //setLeftPlay(true);//黑棋先手
-    //}
   }
 
   public void decide() {
@@ -490,7 +605,7 @@ public class Room extends JFrame {
   public void BackSucceed() {
     backGame = false;
     setCanplay(true);
-    chessPanel.unpaintItem();//本身面板
+    chessPanel.unpaintItem();
     ClientMovePieces msg = new ClientMovePieces(rid, isleft, ChessImpl.chess, true, 0, 0);
     MyClient.getMyClient().sendMsg(msg);
     JOptionPane.showMessageDialog(this,
