@@ -6,9 +6,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.game.common.dto.GameMessage;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 public class JsonUtil {
     
     private static final ObjectMapper objectMapper = new ObjectMapper();
@@ -22,7 +20,8 @@ public class JsonUtil {
         try {
             return objectMapper.writeValueAsString(obj);
         } catch (JsonProcessingException e) {
-            log.error("Failed to convert object to JSON: {}", obj, e);
+            System.err.println("Failed to convert object to JSON: " + obj);
+            e.printStackTrace();
             return null;
         }
     }
@@ -31,7 +30,8 @@ public class JsonUtil {
         try {
             return objectMapper.readValue(json, clazz);
         } catch (JsonProcessingException e) {
-            log.error("Failed to convert JSON to object: {}", json, e);
+            System.err.println("Failed to convert JSON to object: " + json);
+            e.printStackTrace();
             return null;
         }
     }
@@ -40,7 +40,8 @@ public class JsonUtil {
         try {
             return objectMapper.readValue(json, typeReference);
         } catch (JsonProcessingException e) {
-            log.error("Failed to convert JSON to object: {}", json, e);
+            System.err.println("Failed to convert JSON to object: " + json);
+            e.printStackTrace();
             return null;
         }
     }
@@ -49,7 +50,8 @@ public class JsonUtil {
         try {
             return objectMapper.readValue(json, new TypeReference<GameMessage<T>>() {});
         } catch (JsonProcessingException e) {
-            log.error("Failed to parse game message: {}", json, e);
+            System.err.println("Failed to parse game message: " + json);
+            e.printStackTrace();
             return null;
         }
     }
