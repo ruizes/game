@@ -86,7 +86,10 @@ public class Home extends JFrame {
     robotButton.addActionListener(new ActionListener() {
       @Override
       public void actionPerformed(ActionEvent e) {
-        toRoom();
+        util.ai.Difficulty difficulty = RobotSelectDialog.showDialog(home);
+        if (difficulty != null) {
+          toRoom(difficulty);
+        }
       }
     });
 
@@ -147,6 +150,11 @@ public class Home extends JFrame {
 
   public void toRoom() {
     new Room(this);
+    this.setVisible(false);
+  }
+
+  public void toRoom(util.ai.Difficulty difficulty) {
+    new Room(this, difficulty);
     this.setVisible(false);
   }
 }

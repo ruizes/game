@@ -19,6 +19,7 @@ import net.MyServer;
 import util.AudioPlayer;
 import util.ChessImpl;
 import util.IChess;
+import util.ai.Difficulty;
 import entity.RoomPojo;
 import entity.User;
 
@@ -34,6 +35,7 @@ public class Room extends JFrame {
   private static boolean canplay = false;
   private static boolean beforeRegret = false;
   public boolean visible = false;
+  private Difficulty aiDifficulty = null;
   JPanel gamer1 = new JPanel();
   JLabel jLabellll = new JLabel();
   JLabel jLabelll = new JLabel();
@@ -126,16 +128,27 @@ public class Room extends JFrame {
 
   public Room(Home home) {
     this.home = home;
-    init(1);// 人机
+    this.aiDifficulty = null;
+    init(1);// 人机（旧版本AI）
+  }
+
+  public Room(Home home, Difficulty difficulty) {
+    this.home = home;
+    this.aiDifficulty = difficulty;
+    init(2);// 人机（新版高级AI，带难度选择）
   }
   JLabel label_3;
   /**
    * 功能：初始化房间、棋盘 作者：林珊珊
    */
-  public void init(final int model) {// 联网对战0 人机对战1
+  public void init(final int model) {// 联网对战0 人机对战1 高级AI对战2
     this.setIconImage(new ImageIcon("resource/imag/logo.png").getImage());
 
-    this.setTitle("五子棋");
+    if (aiDifficulty != null) {
+      this.setTitle("五子棋 - " + aiDifficulty.getName() + "机器人");
+    } else {
+      this.setTitle("五子棋");
+    }
     this.setSize(1000, 800);
     this.setResizable(false);
     this.setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -143,9 +156,11 @@ public class Room extends JFrame {
     setVisible(true);
     getContentPane().setLayout(null);
 
-    if (model == 0)//网络对战
+    if (model == 0) {//网络对战
       chessPanel = new ChessTable(this);
-    else {
+    } else if (model == 2) {//高级AI对战
+      chessPanel = new ChessTable(this, aiDifficulty);
+    } else {
       chessPanel = new ChessTable(this, 0);
     }
 

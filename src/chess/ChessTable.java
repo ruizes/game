@@ -24,6 +24,7 @@ import net.MyServer;
 import util.AudioPlayer;
 import util.ChessImpl;
 import util.IChess;
+import util.ai.Difficulty;
 
 /**
  * 功能：棋盘面板 作者:林珊珊
@@ -32,7 +33,8 @@ import util.IChess;
 public class ChessTable extends JPanel {
 
   private Executor pool = Executors.newFixedThreadPool(2); // 2个线程容量的线程池
-  private RobotThread robotThread = new RobotThread(this, chessimpl); // 机器人线程
+  private RobotThread robotThread = new RobotThread(this, chessimpl); // 旧版机器人线程
+  private AdvancedRobotThread advancedRobotThread = null; // 新版高级机器人线程
   private HumanThread humanThread = new HumanThread(this, chessimpl); // 人类线程
   private AudioPlayer audioPlayer=new AudioPlayer("resource/audio/down.wav");
   private AudioPlayer audioStopPlayer=new AudioPlayer("resource/audio/stop.wav");
@@ -42,6 +44,7 @@ public class ChessTable extends JPanel {
   private int humanY; // 鼠标点击的坐标
   public int model;
   private Room room;
+  private Difficulty difficulty = null;
 
   public static final int chess_BLACK = 2;
   public static final int chess_WHITE = 1;
@@ -82,7 +85,7 @@ public class ChessTable extends JPanel {
     this.addMouseListener(new MouseHandler());
   }
 
-  public ChessTable(Room room,int flag) {// 人机
+  public ChessTable(Room room,int flag) {// 人机（旧版）
     super(null);
     Moves = 0;
     model = 1;
@@ -92,6 +95,20 @@ public class ChessTable extends JPanel {
     this.setBounds(0, 0, BOARD_WIDTH, BOARD_WIDTH);
     pool.execute(humanThread); // 开启人类线程
     pool.execute(robotThread); // 开启机器人线程
+  }
+
+  public ChessTable(Room room, Difficulty difficulty) {// 人机（新版高级AI）
+    super(null);
+    Moves = 0;
+    model = 2;
+    this.room = room;
+    this.difficulty = difficulty;
+    this.advancedRobotThread = new AdvancedRobotThread(this, difficulty);
+    chessimpl.ResetGame();
+
+    this.setBounds(0, 0, BOARD_WIDTH, BOARD_WIDTH);
+    pool.execute(humanThread); // 开启人类线程
+    pool.execute(advancedRobotThread); // 开启高级机器人线程
   }
 
   /**
@@ -131,6 +148,41 @@ public class ChessTable extends JPanel {
   }
 
   /**
+   * 功能: 高级机器人下棋（带难度选择）
+   */
+  public synchronized void advancedRobotChess() {
+    System.out.println("高级机器人线程开启 - 难度: " + difficulty.getName());
+    synchronized (chessTable) {
+      while (true) {
+        if (!lock) {
+          try {
+            wait();
+          } catch (Exception e) {
+            e.printStackTrace();
+          }
+        } else {
+          int[] XY = advancedRobotThread.getNextMove();
+          
+          chessimpl.add(XY[0], XY[1], 1);
+          mark[XY[0]][XY[1]] = 1;
+          repaint();
+          Moves++;
+          lock = false;
+          audioPlayer.run();
+          
+          if(Moves==225) {
+            room.pingju();
+          } else if(advancedRobotThread.getAI().checkWin(ChessImpl.chess, XY[0], XY[1], 1)) {
+            room.deafeat();
+          } else {
+            chessTable.notifyAll();
+          }
+        }
+      }
+    }
+  }
+
+  /**
    * 输入：鼠标点击 功能：为棋盘设定鼠标监听器 输出：棋盘落子效果
    *
    * @author 林珊珊
@@ -145,22 +197,31 @@ public class ChessTable extends JPanel {
         if (x > 30 && x < 535 && y > 30 && y < 535) {
           humanX = (x - 21) / 34;
           humanY = (y - 21) / 34;
-          if (model == 1) {// 人机
+          if (model == 1 || model == 2) {// 人机（旧版或新版AI）
             if (paintItem(humanX, humanY)) {
               room.backGame=true;
               Moves++;
               System.out.println("黑棋在这" + humanX + "," + humanY);
-              System.out.println("is here!");
               mark[humanX][humanY] = 1;
+              
+              if (model == 2 && advancedRobotThread != null) {
+                advancedRobotThread.setLastMove(humanX, humanY);
+              }
+              
               lock = true;
               repaint();
               audioPlayer.run();
-              if(Moves==225)
+              
+              if(Moves==225) {
                 room.pingju();
-              else if(chessimpl.compare(humanX,humanY,2)){
+              } else if(model == 2 && advancedRobotThread != null 
+                  && advancedRobotThread.getAI().checkWin(ChessImpl.chess, humanX, humanY, 2)) {
                 room.win();
-              }else
-              chessTable.notifyAll();
+              } else if(chessimpl.compare(humanX,humanY,2)) {
+                room.win();
+              } else {
+                chessTable.notifyAll();
+              }
             } else {
               audioStopPlayer.run();
             }
@@ -213,7 +274,7 @@ public class ChessTable extends JPanel {
   boolean paintItem(int i, int j) {// 落子
     boolean succeed = false;
     if (i < 15 && j < 15) {
-      if (model == 1) {// 人机
+      if (model == 1 || model == 2) {// 人机（旧版或新版AI）
         if (!chessimpl.add(i, j, 2)) {
           return false;// 棋子不能下在这个位置
         }
