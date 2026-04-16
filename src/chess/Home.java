@@ -4,6 +4,7 @@ import entity.User;
 import msg.ClientLoginMsg;
 import msg.ClientLogoutMsg;
 import net.MyClient;
+import util.game.GameType;
 
 import javax.swing.*;
 import java.awt.*;
@@ -86,7 +87,14 @@ public class Home extends JFrame {
     robotButton.addActionListener(new ActionListener() {
       @Override
       public void actionPerformed(ActionEvent e) {
-        toRoom();
+        GameType gameType = GameSelectDialog.showDialog(home);
+        if (gameType != null) {
+          if (gameType == GameType.GO) {
+            toGoRoom();
+          } else {
+            toRoom();
+          }
+        }
       }
     });
 
@@ -147,6 +155,11 @@ public class Home extends JFrame {
 
   public void toRoom() {
     new Room(this);
+    this.setVisible(false);
+  }
+
+  public void toGoRoom() {
+    new GoRoom(this);
     this.setVisible(false);
   }
 }
