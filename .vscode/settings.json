@@ -1,0 +1,6 @@
+{
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.compiler.source": "1.8",
+    "java.compiler.target": "1.8",
+    "java.settings.url": ".vscode/settings.prefs"
+}
